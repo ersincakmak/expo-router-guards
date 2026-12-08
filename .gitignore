@@ -1,0 +1,11 @@
+node_modules
+dist
+*.tgz
+
+# example app (standalone, with its own install)
+example/node_modules/
+example/.expo/
+example/dist/
+example/ios/
+example/android/
+example/expo-env.d.ts

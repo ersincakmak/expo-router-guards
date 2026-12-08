@@ -1,0 +1,62 @@
+{
+  "name": "expo-router-guards",
+  "version": "0.1.0",
+  "description": "Navigation guards for Expo Router: a server-driven access map (which routes may open) and asynchronous beforeEnter checks (run a guard before the router is called, then open the route, another route, or nothing). Works at the navigation-intent level through a guarded router, Link and +native-intent.",
+  "keywords": [
+    "access-control",
+    "authorization",
+    "beforeEnter",
+    "deeplink",
+    "expo",
+    "expo-router",
+    "guard",
+    "middleware",
+    "navigation",
+    "react-native"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ersincakmak/expo-router-guards.git"
+  },
+  "homepage": "https://github.com/ersincakmak/expo-router-guards#readme",
+  "bugs": {
+    "url": "https://github.com/ersincakmak/expo-router-guards/issues"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "react-navigation-guards": "^0.2.0"
+  },
+  "peerDependencies": {
+    "expo-router": ">=58.0.0",
+    "react": ">=19",
+    "react-native": ">=0.80"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "expo": "58.0.25",
+    "expo-router": "58.0.34",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "typescript": "^7.0.2"
+  }
+}
