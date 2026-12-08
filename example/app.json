@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "router-guards",
+    "slug": "expo-router-guards-example",
+    "version": "1.0.0",
+    "scheme": "routerguards",
+    "orientation": "portrait",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "dev.example.routerguards" },
+    "android": { "package": "dev.example.routerguards" },
+    "plugins": ["expo-router", "expo-status-bar"],
+    "experiments": { "typedRoutes": true, "tsconfigPaths": false }
+  }
+}
