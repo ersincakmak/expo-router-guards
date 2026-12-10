@@ -21,6 +21,12 @@ npm run typecheck    # checks the app and the library source
 
 Nothing has to be built first: the app reads the library straight from `../src`.
 
+Expo Go does not run `+native-intent` on a cold start (see Known limits). For scenario 5 make a development build:
+
+```sh
+npx expo run:ios     # creates ios/ (ignored by git), builds, installs and starts Metro
+```
+
 ## Layout
 
 ```
@@ -65,7 +71,8 @@ Under the screen's name:
 - the last three **reports** of the guards (`check started`, `denied`, `blocked`, `failed`), newest first.
 
 The focused screen also writes the same line to the Metro log: `[demo] Form #4 {"module":"edu"} | (tabs)/index ›
-form/[module] | …`.
+form/[module] | …`. `+native-intent` logs each system URL and its answer: `[native-intent] routerguards://loan/7
+initial=true -> /loan/7?offer=4.9`.
 
 `Reset demo` restores the initial settings, reloads the access map and returns to Home.
 
@@ -155,6 +162,26 @@ These buttons call `router` imported from `expo-router`, not the guarded one.
 | Close `/settings`, tap `/settings` | Settings opens although the map closes it: nothing protects it                                |
 | Close `/reports`, tap `/reports`   | Reports does not open (`Stack.Protected`); Expo Router pushes the stack's first route instead: `(tabs)/index › (tabs)/index`. Nothing is reported |
 
+### 5. Cold start (development build)
+
+Stop the app, then hand it a URL, for example with `xcrun simctl openurl booted "routerguards://loan/7?amount=700"`
+(iOS asks "Open in router-guards?" first). After a cold start the Home pills are back to their defaults, so a link
+chooses the loan service's answer with `?answer=…`.
+
+| URL                                                       | Result                                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| none: start the app without a URL (`xcrun simctl launch`) | `[native-intent] routerguards:/// initial=true`; Home opens                              |
+| `routerguards://loan/7?amount=700`                        | The guard runs (`deeplink`); Loan opens with `id 7, amount 700, offer 4.9`, alone in its stack |
+| `routerguards://loan/7?amount=700&answer=active%20application` | LoanStatus opens with `id 7`; Loan is never mounted                                 |
+| `routerguards://loan/7?answer=campaign%20only`            | Redirect to a guarded route: `check started: /campaigns (deeplink)`, then Campaigns      |
+| `routerguards://loan/7?answer=rejected`                   | `initialFallback` (`/`): Home opens with `blocked: /loan/[id] - You cannot apply right now.` |
+| `routerguards://loan/7?answer=error`                      | Home opens with `failed: /loan/[id] (error)`                                             |
+| `routerguards://loan/7?answer=slow`                       | The screen stays empty for 2 s (the example has no splash image), then Home with `failed: /loan/[id] (timeout)` |
+| `routerguards://loan/new`                                 | NewLoan opens, no check                                                                  |
+
+The same URLs sent while the app is running are checked with `initial=false`: with `answer=active%20application`
+LoanStatus is pushed, with no answer Loan is pushed with the offer.
+
 ## Known limits
 
 - **Cold start in Expo Go.** Expo Go does not call `redirectSystemPath` for the URL the app is launched with, and
@@ -168,18 +195,18 @@ These buttons call `router` imported from `expo-router`, not the guarded one.
 
 ## Verification log
 
-Run by hand on 2026-12-09: iPhone 18 Pro Max simulator, iOS 27.2, Expo Go 58.0.7, `expo` 58.0.25, `expo-router`
-58.0.34, React Native 0.88.1, `react-navigation-guards` 0.2.0, Node 22.18. Results were read from the `[demo]`
-lines in the Metro log and from screenshots (overlay, hidden tab).
+Run by hand on the iPhone 18 Pro Max simulator, iOS 27.2, with `expo` 58.1.1, `expo-router` 58.0.34, React Native
+0.88.2, `react-navigation-guards` 0.2.0 and Node 22.18. Results were read from the `[demo]` and `[native-intent]`
+lines in the Metro log and from screenshots (overlay, hidden tab, the empty screen of a slow cold start).
 
-- Every row of scenarios 1 to 4 above gave the result written in its row.
+- 2026-12-09, Expo Go 58.0.7: every row of scenarios 1 to 4 gave the result written in its row.
+- 2026-12-10, development build (`npx expo run:ios`, debug, Xcode 27.2): every row of scenario 5, and the URLs of
+  scenario 5 sent from outside the app while it was running.
 - `npm run typecheck` passes with typed routes generated (`.expo/types/router.d.ts`) and without them.
 
 Not run:
 
-- A cold-start deep link and the app's first route (`initial: true`): not possible in Expo Go, and no development
-  build was made.
-- Android, a physical device, the web.
+- A cold-start link to a route the access map closes: the map is loaded after the first render, so it would be
+  judged open.
+- A release build, Android, a physical device, the web, universal links.
 - `Link` with `replace`, `push`, `dismissTo` or `asChild`, link previews, native tabs, a drawer.
-- A deep link from outside the app (Safari, `xcrun simctl openurl`) with the app running: the `Link: …` buttons use
-  `Linking.openURL` from inside the app.

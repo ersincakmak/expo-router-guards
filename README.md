@@ -342,16 +342,18 @@ Every route of a stack counts as open; of a tab or drawer navigator only the foc
 [`redirectSystemPath`](https://docs.expo.dev/router/advanced/native-intent/). Every URL the operating system hands
 to the app goes through it before Expo Router opens it:
 
-| The URL's route…                    | App already running (`initial: false`)        | Cold start (`initial: true`), not run     |
+| The URL's route…                    | App already running (`initial: false`)        | Cold start (`initial: true`)              |
 | ----------------------------------- | --------------------------------------------- | ----------------------------------------- |
 | has no guard and is open            | Opens as usual                                | Opens as usual                            |
-| is closed by the access map         | Nothing opens. `onDenied`, `cause: 'deeplink'` | `initialFallback` opens. `onDenied`       |
+| is closed by the access map         | Nothing opens. `onDenied`, `cause: 'deeplink'` | `initialFallback` opens. `onDenied` (not run) |
 | guard answers `proceed`             | Opens, with the guard's params                | Opens, with the guard's params            |
 | guard answers `redirect`            | The target opens                              | The target opens                          |
 | guard blocks, throws or times out   | Nothing opens. `onBlocked` / `onFailed`       | `initialFallback` opens. `onBlocked` / `onFailed` |
 
 The guard receives `source: 'deeplink'`. While it runs for a URL that arrived in the running app, the overlay is
-shown; on a cold start the app has not rendered yet and the splash screen stays up.
+shown; on a cold start nothing is rendered until the guard decides (the splash screen, or an empty screen, stays).
+A route opened by a cold-start link is the only route of its stack: Expo Router puts nothing below it unless the
+layout sets `initialRouteName`.
 
 To do more in `+native-intent` (rewrite third-party URLs, wait for something), wrap it:
 
@@ -368,10 +370,9 @@ Things to know:
   (in a layout effect), a cold-start link is judged with no map, which means open. Either wait for it as above, or
   put the route in `Stack.Protected`.
 - **`initialFallback` is opened without a check.** Point it at a route that needs none.
-- **The app's own first route.** Expo Router calls `redirectSystemPath` with the launch URL on a cold start; in a
-  standalone or development build that includes a plain launch from the home screen (the URL is the app's root), so
-  a guard registered for `/` runs then. In Expo Go a plain launch does not call it. This was read in Expo Router's
-  source and was **not run**: see [What was verified](#what-was-verified).
+- **The app's own first route.** In a development build Expo Router calls `redirectSystemPath` on every cold start,
+  a launch without a URL included: the path is then the app's root (`myapp:///`), so a guard
+  registered for `/` runs. Expo Go calls it for neither: there a cold start is not checked.
 - `onBlocked`, `onDenied` and `onFailed` of a cold-start link fire before any screen is mounted. Keep the message
   and show it once the app is up.
 - Only the URL's path decides the route. A custom scheme (`myapp://loan/7`), a universal link
@@ -473,29 +474,30 @@ server-driven access map with stale-response handling and a single `onDenied` re
 
 ## What was verified
 
-Run by hand on the iOS simulator (iPhone 18 Pro Max, iOS 27.2) in Expo Go 58.0.7 with `expo-router` 58.0.34 and
-React Native 0.88.1, using the app in [`example/`](example/README.md). Its README lists each scenario with the
-result that was observed:
+Run by hand on the iOS simulator (iPhone 18 Pro Max, iOS 27.2) with `expo-router` 58.0.34 and React Native 0.88.2,
+using the app in [`example/`](example/README.md), in Expo Go 58.0.7 and as a development build (debug). Its README
+lists each scenario with the result that was observed:
 
 - every outcome of a guard through the guarded `router`: proceed with changed params, redirect, redirect to a
   guarded route, redirect to a closed route, block, a thrown error, a timeout with the overlay;
 - the guarded `Link`, a relative href, a static route next to a dynamic one;
 - the access map through the guarded `router`, with `Stack.Protected` and `Tabs.Protected`, logout, and revocation
   with and without `Stack.Protected`;
-- a URL handed to the operating system while the app is running (`Linking.openURL`): proceed, block, a closed
-  route;
+- a URL handed to the operating system while the app is running, from inside the app (`Linking.openURL`) and from
+  outside it (`xcrun simctl openurl`): proceed, redirect, block, a closed route;
+- a cold start (development build): a plain launch, and a deep link whose guard proceeds, redirects (also to a
+  guarded route), blocks, throws or times out, or that has no guard;
 - a JS tab press held by `tabListeners`;
 - all five `ifOpen` modes and the function form, with the route focused and further down the stack;
 - what is not covered: Expo Router's own `router` skips the guard and opens a route the map closes.
 
 Not verified:
 
-- **Cold start** (`initial: true`): Expo Go does not call `redirectSystemPath` for the launch URL, so a cold-start
-  deep link and the app's first route were not run. The logic is covered by unit tests; the claim that Expo Router
-  calls it on a cold start in a standalone build comes from reading its source.
-- Android, a real device, the web, a standalone or development build.
+- A cold-start link to a route the access map closes: the example loads its map after the first render, so such a
+  link is judged open, as described above. A release (standalone) build was not made.
+- Android, a real device, the web.
 - Expo SDKs other than 58.
-- A deep link sent from outside the app.
+- Universal links (`https://…`); only the custom scheme was sent.
 - `Link` with `replace`, `push`, `dismissTo` or `asChild` (unit tests cover the router methods they map to), native
   tabs, drawers, link previews and `Link.Menu`.
 

@@ -1,6 +1,6 @@
 import { createRouterGuards, type IfOpen } from 'expo-router-guards';
 import { server } from './server';
-import { demo } from './store';
+import { demo, type LoanAnswer } from './store';
 
 /**
  * Everything the app sets up for expo-router-guards. The screens import
@@ -20,9 +20,10 @@ export const loadAccess = () => guards.access.load(server.screens);
 
 guards.beforeEnter(
   '/loan/[id]',
-  async ({ params, source, signal, proceed, redirect, block }) => {
+  async ({ params: { answer, ...params }, source, signal, proceed, redirect, block }) => {
     demo.report(`check started: /loan/[id] (${source})`);
-    switch (await server.loanApplication(signal)) {
+    // `?answer=rejected` in a link chooses the answer: the Home pills are gone after a cold start.
+    switch (await server.loanApplication(signal, answer as LoanAnswer | undefined)) {
       case 'active application':
         return redirect('/status', { id: '7' });
       case 'campaign only':

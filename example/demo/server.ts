@@ -18,8 +18,8 @@ export const server = {
     return Object.fromEntries(SERVER_ROUTES.map((route) => [route, !closed.includes(route)]));
   },
   /** Asked by the guard of `/loan/[id]` before the screen opens. */
-  async loanApplication(signal: AbortSignal): Promise<LoanAnswer> {
-    const { loanAnswer } = demo.get();
+  async loanApplication(signal: AbortSignal, answer?: LoanAnswer): Promise<LoanAnswer> {
+    const loanAnswer = answer ?? demo.get().loanAnswer;
     await wait(loanAnswer === 'slow' ? 60_000 : 600, signal);
     if (loanAnswer === 'error') {
       throw new Error('loan service is down');
